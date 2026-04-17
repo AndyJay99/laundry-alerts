@@ -1,65 +1,172 @@
-import Image from "next/image";
+'use client'
+
+import { FormEvent, useState } from 'react'
+
+const machines = [
+  'Washer 1',
+  'Washer 2',
+  'Washer 3',
+  'Washer 4',
+  'Washer 5',
+  'Washer 6',
+  'Washer 7',
+  'Washer 8',
+  'Washer 9',
+  'Washer 10',
+  'Dryer 1',
+  'Dryer 2',
+  'Dryer 3',
+  'Dryer 4',
+  'Dryer 5',
+  'Dryer 6',
+  'Dryer 7',
+  'Dryer 8',
+  'Dryer 9',
+  'Dog Wash',
+  'Coin Machine',
+]
 
 export default function Home() {
+  const [machineNumber, setMachineNumber] = useState('')
+  const [issue, setIssue] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [isError, setIsError] = useState(false)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    setMessage('')
+    setIsError(false)
+
+    try {
+      const res = await fetch('/api/report-fault', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          machineNumber,
+          issue,
+        }),
+      })
+
+      const text = await res.text()
+      let data: { error?: string; success?: boolean } = {}
+
+      try {
+        data = JSON.parse(text)
+      } catch {
+        throw new Error('Server returned an unexpected response.')
+      }
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Something went wrong.')
+      }
+
+      setMessage('Thanks. Your report has been sent to our team.')
+      setMachineNumber('')
+      setIssue('')
+    } catch (error) {
+      setIsError(true)
+      setMessage(error instanceof Error ? error.message : 'Something went wrong.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-white px-4 py-10 text-slate-900">
+      <div className="mx-auto max-w-lg">
+        <div className="mb-8 text-center">
+          <img
+            src="/logo.svg"
+            alt="Love2Laundry"
+            className="mx-auto mb-6 h-12 w-auto"
+          />
+
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
+            Report a Machine Issue
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className="mt-2 text-sm text-slate-600">
+            Self Service Laundry • Moorabbin
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 bg-slate-50 px-6 py-4">
+            <p className="text-sm font-medium text-slate-800">Quick fault report</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Let us know which machine has a problem and what happened.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5 px-6 py-6">
+            <div>
+              <label htmlFor="machine" className="mb-2 block text-sm font-medium text-slate-800">
+                Machine
+              </label>
+              <select
+                id="machine"
+                value={machineNumber}
+                onChange={(e) => setMachineNumber(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                required
+              >
+                <option value="">Select a machine</option>
+                {machines.map((machine) => (
+                  <option key={machine} value={machine}>
+                    {machine}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="issue" className="mb-2 block text-sm font-medium text-slate-800">
+                What is the issue?
+              </label>
+              <textarea
+                id="issue"
+                value={issue}
+                onChange={(e) => setIssue(e.target.value)}
+                className="min-h-[140px] w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                placeholder="Example: Machine took payment but did not start."
+                required
+              />
+              <p className="mt-2 text-xs text-slate-500">
+                Please include anything helpful, like a payment issue, unusual noise, leak, or error
+                message.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? 'Submitting...' : 'Submit Report'}
+            </button>
+
+            {message ? (
+              <div
+                className={`rounded-2xl border px-4 py-3 text-sm ${
+                  isError
+                    ? 'border-red-200 bg-red-50 text-red-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                {message}
+              </div>
+            ) : null}
+          </form>
         </div>
-      </main>
-    </div>
-  );
+
+        <p className="mt-4 text-center text-xs text-slate-500">
+          Thank you for letting us know. Our team will review the issue as soon as possible.
+        </p>
+      </div>
+    </main>
+  )
 }
